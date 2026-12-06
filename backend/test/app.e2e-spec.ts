@@ -66,6 +66,12 @@ describe('Portfolio API (e2e)', () => {
         .send({ title: `E2E skill ${suffix}`, desc: 'Created by e2e test', icon: 'react', position: 0 })
         .expect(201);
       created.push(['skills', skill.body.id]);
+      const duplicateSkill = await request(app.getHttpServer())
+        .post('/api/skills')
+        .set('Authorization', authorization)
+        .send({ title: skill.body.title, desc: 'Duplicate title', icon: 'react', position: 0 })
+        .expect(409);
+      expect(duplicateSkill.body.message).toBe('A record with this title already exists.');
       const service = await request(app.getHttpServer())
         .post('/api/services')
         .set('Authorization', authorization)
