@@ -32,6 +32,16 @@ async function bootstrap() {
     )
     .setVersion('1.0.0')
     .addBearerAuth()
+    .addTag('Health', 'Check that the API is responding and whether its database connection is available.')
+    .addTag('Auth', 'Authenticate the administrator and inspect the current bearer-token identity.')
+    .addTag('Projects', 'Read public project content and manage projects with administrator authentication.')
+    .addTag('Skills', 'Read public skill content and manage skills with administrator authentication.')
+    .addTag('Services', 'Read public service content and manage services with administrator authentication.')
+    .addTag('About', 'Read public profile and roles, or manage profile settings as the administrator.')
+    .addTag('Contact', 'Submit a public contact message from the portfolio.')
+    .addTag('Analytics', 'Record anonymous page views and read public or administrator analytics.')
+    .addTag('Messages', 'Review and manage contact messages with administrator authentication.')
+    .addTag('Stats', 'Read public aggregate counts for projects, skills, and services.')
     .build();
   const openApiDocument = SwaggerModule.createDocument(app, swaggerConfig);
   const docsCsp = "default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://fonts.scalar.com; img-src 'self' data: https:; font-src 'self' data: https://cdn.jsdelivr.net https://fonts.scalar.com; connect-src 'self' https:;";
@@ -46,6 +56,7 @@ async function bootstrap() {
     cdn: 'https://cdn.jsdelivr.net/npm/@scalar/api-reference',
   }));
   httpServer.get('/docs-json', (_request: Request, response: Response) => response.json(openApiDocument));
+  httpServer.get('/', (_request: Request, response: Response) => response.redirect(302, '/docs'));
 
   const port = configService.get<number>('port') || 3000;
   let databaseConnected = true;

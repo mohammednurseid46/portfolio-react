@@ -9,7 +9,10 @@ export class StatsController {
   constructor(private readonly prisma: PrismaService) {}
 
   @Public() @Get()
-  @ApiOperation({ summary: 'Get public portfolio counts from the database' })
+  @ApiOperation({
+    summary: 'Get public portfolio counts from the database',
+    description: 'Returns the current number of projects, skills, and services in the database. This endpoint requires no authentication or request body.',
+  })
   @ApiResponse({ status: 200, description: 'JSON object containing project, skill, and service counts.' })
   async get() {
     const [projects, skills, services] = await Promise.all([
