@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { motion, useInView } from 'framer-motion'
 import Section, { fadeUp } from './Section'
 import TiltCard from './TiltCard'
-import { aboutSkills, stats } from '../data'
+import { usePortfolioData } from '../PortfolioData'
 
 function CountUp({ to, suffix }) {
   const ref = useRef(null)
@@ -26,6 +26,8 @@ function CountUp({ to, suffix }) {
 }
 
 export default function About() {
+  const { aboutSkills, stats } = usePortfolioData()
+
   return (
     <Section id="about" eyebrow="About me" title="A passion for building digital products.">
       <div className="grid items-stretch gap-6 lg:grid-cols-[1.4fr_1fr]">

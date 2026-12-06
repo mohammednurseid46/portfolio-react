@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { ArrowUpRight, Smartphone, Monitor, Globe } from 'lucide-react'
 import Section from './Section'
 import TiltCard from './TiltCard'
-import { projects } from '../data'
+import { usePortfolioData } from '../PortfolioData'
 
 const BASE = import.meta.env.BASE_URL
 const filters = ['All', 'Web', 'Mobile', 'Desktop']
@@ -11,6 +11,7 @@ const catIcon = { Web: Globe, Mobile: Smartphone, Desktop: Monitor }
 
 export default function Projects() {
   const [filter, setFilter] = useState('All')
+  const { projects } = usePortfolioData()
   const list = projects.filter(p => filter === 'All' || p.category === filter)
 
   return (

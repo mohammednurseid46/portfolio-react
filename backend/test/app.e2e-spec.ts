@@ -1,5 +1,5 @@
 import * as dotenv from 'dotenv';
-dotenv.config({ path: '../.env' });
+dotenv.config({ path: '.env' });
 process.env.DATABASE_URL = process.env.DATABASE_URL_TEST || process.env.DATABASE_URL;
 delete process.env.SMTP_HOST;
 delete process.env.SMTP_USER;
@@ -32,10 +32,90 @@ describe('Portfolio API (e2e)', () => {
       request(app.getHttpServer()).get('/api/services').expect(200),
       request(app.getHttpServer()).get('/api/profile').expect(200),
     ]);
+    const [roles, stats] = await Promise.all([
+      request(app.getHttpServer()).get('/api/roles').expect(200),
+      request(app.getHttpServer()).get('/api/stats').expect(200),
+    ]);
     expect(projects.body.length).toBeGreaterThan(0);
     expect(skills.body.length).toBeGreaterThan(0);
     expect(services.body.length).toBeGreaterThan(0);
     expect(profile.body.email).toBe('mohammednurseid46@gmail.com');
+    expect(roles.body).toEqual(profile.body.roles);
+    expect(stats.body).toEqual({
+      projects: projects.body.length,
+      skills: skills.body.length,
+      services: services.body.length,
+    });
+  });
+
+  it('publishes admin-created content immediately and reflects edits and deletes', async () => {
+    const username = process.env.ADMIN_USERNAME || 'admin';
+    const password = process.env.ADMIN_PASSWORD || '******';
+    const login = await request(app.getHttpServer())
+      .post('/api/auth/login')
+      .send({ username, password })
+      .expect(201);
+    const authorization = `Bearer ${login.body.accessToken}`;
+    const suffix = Date.now().toString();
+    const created = [];
+
+    try {
+      const skill = await request(app.getHttpServer())
+        .post('/api/skills')
+        .set('Authorization', authorization)
+        .send({ title: `E2E skill ${suffix}`, desc: 'Created by e2e test', icon: 'react', position: 0 })
+        .expect(201);
+      created.push(['skills', skill.body.id]);
+      const service = await request(app.getHttpServer())
+        .post('/api/services')
+        .set('Authorization', authorization)
+        .send({ title: `E2E service ${suffix}`, desc: 'Created by e2e test', icon: 'globe', position: 0 })
+        .expect(201);
+      created.push(['services', service.body.id]);
+      const project = await request(app.getHttpServer())
+        .post('/api/projects')
+        .set('Authorization', authorization)
+        .send({
+          title: `E2E project ${suffix}`,
+          desc: 'Created by e2e test',
+          tags: ['E2E'],
+          category: 'Web',
+          link: 'https://example.com/e2e',
+          features: [],
+          featured: false,
+          position: 0,
+        })
+        .expect(201);
+      created.push(['projects', project.body.id]);
+
+      const items = [['skills', skill.body], ['services', service.body], ['projects', project.body]];
+      for (const [resource, item] of items) {
+        const response = await request(app.getHttpServer()).get(`/api/${resource}`).expect(200);
+        expect(response.body).toContainEqual(expect.objectContaining({ id: item.id }));
+
+        const updatedTitle = `Updated ${item.title}`;
+        await request(app.getHttpServer())
+          .patch(`/api/${resource}/${item.id}`)
+          .set('Authorization', authorization)
+          .send({ title: updatedTitle })
+          .expect(200);
+        const updated = await request(app.getHttpServer()).get(`/api/${resource}`).expect(200);
+        expect(updated.body).toContainEqual(expect.objectContaining({ id: item.id, title: updatedTitle }));
+      }
+
+      for (const [resource, id] of created) {
+        await request(app.getHttpServer())
+          .delete(`/api/${resource}/${id}`)
+          .set('Authorization', authorization)
+          .expect(200);
+        const response = await request(app.getHttpServer()).get(`/api/${resource}`).expect(200);
+        expect(response.body).not.toContainEqual(expect.objectContaining({ id }));
+      }
+    } finally {
+      await Promise.all(created.map(([resource, id]) => request(app.getHttpServer())
+        .delete(`/api/${resource}/${id}`)
+        .set('Authorization', authorization)));
+    }
   });
 
   it('logs in and rejects a wrong password with a generic error', async () => {

@@ -15,6 +15,7 @@ import { ProfileModule } from './profile/profile.module';
 import { ContactModule } from './contact/contact.module';
 import { AnalyticsModule } from './analytics/analytics.module';
 import { MessagesModule } from './messages/messages.module';
+import { StatsModule } from './stats/stats.module';
 
 @Module({
   imports: [
@@ -31,6 +32,7 @@ import { MessagesModule } from './messages/messages.module';
     ContactModule,
     AnalyticsModule,
     MessagesModule,
+    StatsModule,
   ],
   controllers: [AppController],
   providers: [

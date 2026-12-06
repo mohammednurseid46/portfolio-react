@@ -4,7 +4,7 @@ import { Briefcase, ChevronRight, Code2, LayoutDashboard, LogOut, Mail, Menu, Mo
 import { logout } from './adminApi'
 import Toast from './components/Toast'
 import Background from '../components/Background'
-import { backgrounds } from '../data'
+import { backgrounds } from '../constants'
 
 const links = [
   { to: '/admin', label: 'Dashboard', icon: LayoutDashboard, end: true },

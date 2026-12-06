@@ -6,7 +6,7 @@ import {
   SiNodedotjs, SiPostgresql, SiPython, SiReact, SiSqlite, SiTailwindcss, SiTypescript,
 } from 'react-icons/si'
 import Section, { fadeUp } from './Section'
-import { skills } from '../data'
+import { usePortfolioData } from '../PortfolioData'
 
 const icons = {
   javascript: SiJavascript, typescript: SiTypescript, react: SiReact, next: SiNextdotjs,
@@ -68,9 +68,10 @@ const iconColors = {
 
 export default function Skills() {
   const [category, setCategory] = useState('All')
+  const { skills } = usePortfolioData()
   const filteredSkills = useMemo(
     () => skills.filter(skill => category === 'All' || categoryByIcon[skill.icon] === category),
-    [category],
+    [category, skills],
   )
 
   return (
@@ -98,13 +99,13 @@ export default function Skills() {
         className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 md:grid-cols-3 xl:grid-cols-4"
       >
         {filteredSkills.map(s => {
-          const Icon = icons[s.icon]
+          const Icon = icons[s.icon] || Database
           return (
             <motion.div key={s.title} variants={fadeUp}>
               <div className="skill-tile glass group flex min-h-20 items-center gap-3 rounded-2xl px-3.5 py-3 transition-all">
                 <span
                   className="skill-icon grid h-9 w-9 shrink-0 place-items-center rounded-lg text-[10px] font-extrabold text-white transition-transform duration-300 group-hover:scale-110"
-                  style={{ backgroundColor: iconColors[s.icon] }}
+                  style={{ backgroundColor: iconColors[s.icon] || '#336791' }}
                 >
                   <Icon size={18} />
                 </span>

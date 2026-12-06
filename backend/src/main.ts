@@ -15,6 +15,12 @@ async function bootstrap() {
   app.use(helmet());
   const origins = (configService.get<string>('security.corsOrigins') || '').split(',').map((origin) => origin.trim()).filter(Boolean);
   app.enableCors({ origin: origins });
+  app.use((request: Request, response: Response, next: NextFunction) => {
+    if (request.method === 'GET' && request.originalUrl.startsWith('/api/')) {
+      response.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+    }
+    next();
+  });
   app.useGlobalPipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }));
   const swaggerConfig = new DocumentBuilder()
     .setTitle('Mohammednur Seid Portfolio API')

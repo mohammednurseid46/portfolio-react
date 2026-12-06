@@ -28,6 +28,12 @@ export class ProfileService {
     };
   }
 
+  async getRoles() {
+    const admin = await this.prisma.admin.findFirst({ select: { roles: true } });
+    if (!admin) throw new BadRequestException('Profile is not initialized');
+    return admin.roles;
+  }
+
   async getAdmin(user: { sub: string }) {
     const admin = await this.prisma.admin.findUnique({
       where: { id: user.sub },

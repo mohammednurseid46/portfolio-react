@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Pencil, Plus, Trash2 } from 'lucide-react'
 import { useOutletContext } from 'react-router-dom'
 import { apiFetch } from '../adminApi'
@@ -34,11 +34,20 @@ export default function ResourcePage({ resource, label, project = false }) {
   const [deleteId, setDeleteId] = useState(null)
   const [saving, setSaving] = useState(false)
 
-  const load = () => {
+  const load = useCallback(async () => {
     setLoading(true)
-    apiFetch(`/${resource}`).then(setItems).catch(error => setError(error.message)).finally(() => setLoading(false))
-  }
-  useEffect(load, [])
+    setError('')
+    try {
+      setItems(await apiFetch(`/${resource}`))
+      return null
+    } catch (loadError) {
+      setError(loadError.message)
+      return loadError
+    } finally {
+      setLoading(false)
+    }
+  }, [resource])
+  useEffect(() => { load() }, [load])
   const change = event => {
     const { name, type, value, checked } = event.target
     setForm(current => ({ ...current, [name]: type === 'checkbox' ? checked : value }))
@@ -54,16 +63,24 @@ export default function ResourcePage({ resource, label, project = false }) {
       const payload = toPayload(form, project)
       await apiFetch(form.id ? `/${resource}/${form.id}` : `/${resource}`, { method: form.id ? 'PATCH' : 'POST', body: JSON.stringify(payload) })
       setForm(null)
-      load()
-      showToast(`${label} ${form.id ? 'updated' : 'created'} successfully`)
+      const refreshError = await load()
+      showToast(
+        refreshError
+          ? `${label} saved, but the list could not be refreshed: ${refreshError.message}`
+          : `${label} ${form.id ? 'updated' : 'created'} successfully`,
+        refreshError ? 'error' : undefined,
+      )
     } catch (error) { showToast(error.message, 'error') } finally { setSaving(false) }
   }
   const remove = async () => {
     try {
       await apiFetch(`/${resource}/${deleteId}`, { method: 'DELETE' })
       setDeleteId(null)
-      load()
-      showToast(`${label} deleted`)
+      const refreshError = await load()
+      showToast(
+        refreshError ? `${label} deleted, but the list could not be refreshed: ${refreshError.message}` : `${label} deleted successfully`,
+        refreshError ? 'error' : undefined,
+      )
     } catch (error) { showToast(error.message, 'error') }
   }
   const set = (name, value) => setForm(current => ({ ...current, [name]: value }))

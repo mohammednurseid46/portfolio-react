@@ -15,37 +15,27 @@ import Services from './components/Services'
 import Projects from './components/Projects'
 import Contact from './components/Contact'
 import { useStored } from './hooks'
-import { accents, backgrounds, profile as staticProfile, roles as staticRoles, projects } from './data'
+import { accents, backgrounds } from './constants'
+import { PortfolioDataProvider, usePortfolioData } from './PortfolioData'
 
 const DEFAULTS = { theme: 'dark', accent: 'cyan', bg: 'constellation' }
 const sectionIcons = { home: Home, about: User, skills: Code, services: Layers, projects: Briefcase, contact: Mail }
 
 export default function App() {
+  return (
+    <PortfolioDataProvider>
+      <PortfolioApp />
+    </PortfolioDataProvider>
+  )
+}
+
+function PortfolioApp() {
   const [theme, setTheme] = useStored('ms-theme', DEFAULTS.theme, ['dark', 'light'])
   const [accent, setAccent] = useStored('ms-accent', DEFAULTS.accent, accents)
   const [bg, setBg] = useStored('ms-bg', DEFAULTS.bg, backgrounds.map(b => b.id))
   const [paletteOpen, setPaletteOpen] = useState(false)
   const [toast, setToast] = useState('')
-  const [profile, setProfile] = useState({ ...staticProfile, roles: staticRoles })
-
-  useEffect(() => {
-    const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:3000/api'
-    fetch(`${apiUrl}/profile`, { headers: { Accept: 'application/json' } })
-      .then(response => response.ok ? response.json() : Promise.reject())
-      .then(data => setProfile({
-        ...staticProfile,
-        name: data.name || staticProfile.name,
-        email: data.email || staticProfile.email,
-        phone: data.phone || staticProfile.phone,
-        phoneLabel: data.phoneLabel || data.phone || staticProfile.phoneLabel,
-        tagline: data.tagline || staticProfile.tagline,
-        intro: data.intro || staticProfile.intro,
-        github: data.links?.github || staticProfile.github,
-        linkedin: data.links?.linkedin || staticProfile.linkedin,
-        roles: data.roles || [],
-      }))
-      .catch(() => {})
-  }, [])
+  const { profile, projects } = usePortfolioData()
 
   useEffect(() => {
     const root = document.documentElement
@@ -110,8 +100,7 @@ export default function App() {
       { id: 'gh', group: 'Contact', label: 'Open GitHub', icon: FaGithub, run: open(profile.github) },
       { id: 'in', group: 'Contact', label: 'Open LinkedIn', icon: FaLinkedinIn, run: open(profile.linkedin) },
     ]
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [theme, profile])
+  }, [theme, profile, projects])
 
   return (
     <div className="relative min-h-screen font-sans">
@@ -125,7 +114,7 @@ export default function App() {
         onReset={reset} onOpenPalette={() => setPaletteOpen(true)}
       />
       <main>
-        <Hero onOpenPalette={() => setPaletteOpen(true)} profile={profile} roles={profile.roles || []} />
+        <Hero onOpenPalette={() => setPaletteOpen(true)} profile={profile} />
         <About />
         <Skills />
         <Services />

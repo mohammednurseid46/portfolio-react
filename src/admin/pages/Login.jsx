@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom'
 import { login } from '../adminApi'
 import { isAuthenticated } from '../auth'
 import Background from '../../components/Background'
-import { backgrounds } from '../../data'
+import { backgrounds } from '../../constants'
 
 export default function Login() {
   const navigate = useNavigate()

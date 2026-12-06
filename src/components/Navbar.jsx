@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
 import { Home, User, Code, Layers, Briefcase, Mail, Settings, Sun, Moon, Search } from 'lucide-react'
-import { accents, backgrounds, sections } from '../data'
+import { accents, backgrounds, sections } from '../constants'
 
 const icons = { home: Home, about: User, skills: Code, services: Layers, projects: Briefcase, contact: Mail }
 const swatch = { cyan: '#00e5ff', violet: '#a78bfa', emerald: '#34d399', amber: '#fbbf24' }

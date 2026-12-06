@@ -22,6 +22,12 @@ export function useTypewriter(phrases, { type = 75, erase = 35, hold = 1800 } = 
   const [deleting, setDeleting] = useState(false)
 
   useEffect(() => {
+    if (phrases.length === 0) {
+      setText('')
+      setIndex(0)
+      setDeleting(false)
+      return undefined
+    }
     const full = phrases[index % phrases.length]
     let timer
     if (!deleting && text === full) {

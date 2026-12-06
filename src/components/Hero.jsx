@@ -3,12 +3,13 @@ import { ArrowRight, Command } from 'lucide-react'
 import { FaGithub, FaLinkedinIn } from 'react-icons/fa6'
 import { SiReact, SiNodedotjs, SiPython } from 'react-icons/si'
 import { useTypewriter } from '../hooks'
-import { roles as staticRoles } from '../data'
+import { usePortfolioData } from '../PortfolioData'
 import { fadeUp } from './Section'
 
 const BASE = import.meta.env.BASE_URL
 
-export default function Hero({ onOpenPalette, profile, roles = staticRoles }) {
+export default function Hero({ onOpenPalette, profile }) {
+  const { roles } = usePortfolioData()
   const role = useTypewriter(roles)
 
   return (
