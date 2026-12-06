@@ -7,8 +7,8 @@ import DataTable from '../components/DataTable'
 import Field from '../components/Field'
 import Modal from '../components/Modal'
 
-const emptyProject = { title: '', desc: '', category: 'Web', link: '', image: '', tags: '', features: '', featured: false, position: 1 }
-const emptySimple = { title: '', desc: '', icon: '', position: 1 }
+const emptyProject = { title: '', desc: '', category: 'Web', link: '', image: '', tags: '', features: '', featured: false, position: 0 }
+const emptySimple = { title: '', desc: '', icon: '', position: 0 }
 
 function toForm(item, project) {
   if (!item) return project ? { ...emptyProject } : { ...emptySimple }
@@ -16,13 +16,22 @@ function toForm(item, project) {
 }
 
 function toPayload(form, project) {
-  const payload = { ...form, position: Number(form.position) }
-  if (project) {
-    payload.tags = form.tags.split(',').map(value => value.trim()).filter(Boolean)
-    payload.features = form.features.split(',').map(value => value.trim()).filter(Boolean)
-    if (!payload.image) delete payload.image
+  const payload = {
+    title: form.title.trim(),
+    desc: form.desc,
+    position: Number(form.position),
   }
-  return payload
+  if (!project) return { ...payload, icon: form.icon }
+
+  return {
+    ...payload,
+    category: form.category,
+    link: form.link,
+    tags: form.tags.split(',').map(value => value.trim()).filter(Boolean),
+    features: form.features.split(',').map(value => value.trim()).filter(Boolean),
+    featured: form.featured,
+    ...(form.image ? { image: form.image } : {}),
+  }
 }
 
 export default function ResourcePage({ resource, label, project = false }) {
@@ -54,7 +63,8 @@ export default function ResourcePage({ resource, label, project = false }) {
   }
   const submit = async event => {
     event.preventDefault()
-    if (!form.title.trim() || !form.position || Number(form.position) < 0 || (project && !form.link.trim())) {
+    const position = Number(form.position)
+    if (!form.title.trim() || form.position === '' || !Number.isInteger(position) || position < 0 || (project && !form.link.trim())) {
       showToast(project && !form.link.trim() ? 'Title and link are required.' : 'Title and position are required.', 'error')
       return
     }
@@ -87,7 +97,10 @@ export default function ResourcePage({ resource, label, project = false }) {
 
   return (
     <div className="grid gap-6">
-      <div className="flex flex-wrap items-end justify-between gap-4"><div><p className="section-eyebrow">Content</p><h1 className="mt-2 font-display text-3xl font-bold">{label}s</h1></div><button className="btn btn-primary" onClick={() => setForm(toForm(null, project))}><Plus size={18} />Add {label}</button></div>
+      <div className="flex flex-wrap items-end justify-between gap-4"><div><p className="section-eyebrow">Content</p><h1 className="mt-2 font-display text-3xl font-bold">{label}s</h1></div><button className="btn btn-primary" onClick={() => {
+        const nextPosition = items.reduce((highest, item) => Math.max(highest, item.position ?? item.order ?? -1), -1) + 1
+        setForm({ ...toForm(null, project), position: nextPosition })
+      }}><Plus size={18} />Add {label}</button></div>
       {loading ? <p className="text-muted">Loading {label.toLowerCase()}s…</p> : error ? <p role="alert" className="text-red-400">{error}</p> : <DataTable rows={items} empty={`No ${label.toLowerCase()}s yet.`} columns={project ? [
         { key: 'title', label: 'Title', render: item => <span className="font-semibold">{item.title}</span> }, { key: 'category', label: 'Category' }, { key: 'position', label: 'Position' }, { key: 'featured', label: 'Featured', render: item => item.featured ? 'Yes' : 'No' }, { key: 'actions', label: 'Actions', render: item => <Actions onEdit={() => setForm(toForm(item, project))} onDelete={() => setDeleteId(item.id)} /> },
       ] : [

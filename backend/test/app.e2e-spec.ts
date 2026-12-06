@@ -124,6 +124,85 @@ describe('Portfolio API (e2e)', () => {
     }
   });
 
+  it('compacts remaining positions after deleting projects, skills, and services', async () => {
+    const username = process.env.ADMIN_USERNAME || 'admin';
+    const password = process.env.ADMIN_PASSWORD || '******';
+    const login = await request(app.getHttpServer())
+      .post('/api/auth/login')
+      .send({ username, password })
+      .expect(201);
+    const authorization = `Bearer ${login.body.accessToken}`;
+    const suffix = Date.now().toString();
+    const resources = [
+      {
+        name: 'skills',
+        payload: (title: string, position: number) => ({
+          title, desc: 'Position compaction test', icon: 'react', position,
+        }),
+      },
+      {
+        name: 'services',
+        payload: (title: string, position: number) => ({
+          title, desc: 'Position compaction test', icon: 'globe', position,
+        }),
+      },
+      {
+        name: 'projects',
+        payload: (title: string, position: number) => ({
+          title,
+          desc: 'Position compaction test',
+          tags: ['E2E'],
+          category: 'Web',
+          link: 'https://example.com/position-test',
+          features: [],
+          featured: false,
+          position,
+        }),
+      },
+    ];
+    const created: Array<[string, string]> = [];
+
+    try {
+      for (const resource of resources) {
+        const before = await request(app.getHttpServer()).get(`/api/${resource.name}`).expect(200);
+        const highestPosition = before.body.reduce(
+          (highest: number, item: { position: number }) => Math.max(highest, item.position),
+          -1,
+        );
+        const first = await request(app.getHttpServer())
+          .post(`/api/${resource.name}`)
+          .set('Authorization', authorization)
+          .send(resource.payload(`Position first ${resource.name} ${suffix}`, highestPosition + 1))
+          .expect(201);
+        const firstEntry: [string, string] = [resource.name, first.body.id];
+        created.push(firstEntry);
+        const last = await request(app.getHttpServer())
+          .post(`/api/${resource.name}`)
+          .set('Authorization', authorization)
+          .send(resource.payload(`Position last ${resource.name} ${suffix}`, highestPosition + 2))
+          .expect(201);
+        created.push([resource.name, last.body.id]);
+
+        await request(app.getHttpServer())
+          .delete(`/api/${resource.name}/${first.body.id}`)
+          .set('Authorization', authorization)
+          .expect(200);
+        created.splice(created.indexOf(firstEntry), 1);
+
+        const after = await request(app.getHttpServer()).get(`/api/${resource.name}`).expect(200);
+        const remaining = after.body.find((item: { id: string }) => item.id === last.body.id);
+        expect(after.body.map((item: { position: number }) => item.position)).toEqual(
+          after.body.map((_: unknown, position: number) => position),
+        );
+        expect(remaining.position).toBe(after.body.length - 1);
+      }
+    } finally {
+      await Promise.all(created.map(([resource, id]) => request(app.getHttpServer())
+        .delete(`/api/${resource}/${id}`)
+        .set('Authorization', authorization)));
+    }
+  });
+
   it('logs in and rejects a wrong password with a generic error', async () => {
     const username = process.env.ADMIN_USERNAME || 'admin';
     const password = process.env.ADMIN_PASSWORD || 'Moha1995';

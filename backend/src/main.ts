@@ -1,15 +1,17 @@
 import { NestFactory } from '@nestjs/core';
 import { ConfigService } from '@nestjs/config';
-import { Logger, ValidationPipe } from '@nestjs/common';
+import { ValidationPipe } from '@nestjs/common';
 import helmet from 'helmet';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { apiReference } from '@scalar/nestjs-api-reference';
 import type { NextFunction, Request, Response } from 'express';
 import { AppModule } from './app.module';
+import { PrismaService } from './prisma/prisma.service';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create(AppModule, { logger: ['error', 'warn'] });
   const configService = app.get(ConfigService);
+  const prisma = app.get(PrismaService);
   app.getHttpAdapter().getInstance().set('trust proxy', true);
   app.setGlobalPrefix('api');
   app.use(helmet());
@@ -46,11 +48,35 @@ async function bootstrap() {
   httpServer.get('/docs-json', (_request: Request, response: Response) => response.json(openApiDocument));
 
   const port = configService.get<number>('port') || 3000;
-  await app.listen(port);
-  const logger = new Logger('Server');
-  logger.log(`Server URL: http://localhost:${port}`);
-  logger.log(`API base URL: http://localhost:${port}/api`);
-  logger.log(`Health URL: http://localhost:${port}/api/health`);
+  let databaseConnected = true;
+  try {
+    await prisma.$queryRaw`SELECT 1`;
+  } catch {
+    databaseConnected = false;
+  }
+
+  try {
+    await app.listen(port);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'EADDRINUSE') {
+      console.error(`Port ${port} is already in use. Run: fuser -k ${port}/tcp`);
+      process.exitCode = 1;
+      await app.close();
+      return;
+    }
+    throw error;
+  }
+
+  console.log(
+    [
+      'Backend running',
+      `Database: ${databaseConnected ? 'connected' : 'FAILED'}`,
+      `Server URL: http://localhost:${port}`,
+      `API base URL: http://localhost:${port}/api`,
+      `Swagger docs URL: http://localhost:${port}/docs`,
+      `Health URL: http://localhost:${port}/api/health`,
+    ].join('\n'),
+  );
 }
 
 bootstrap();

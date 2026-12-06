@@ -1,5 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { compactPositions } from '../common/utils/compact-positions';
 import { ProjectDto, UpdateProjectDto } from './dto/project.dto';
 
 @Injectable()
@@ -17,9 +18,20 @@ export class ProjectsService {
       throw new NotFoundException('Project not found');
     });
   }
-  remove(id: string) {
-    return this.prisma.project.delete({ where: { id } }).catch(() => {
-      throw new NotFoundException('Project not found');
+  async remove(id: string) {
+    return this.prisma.$transaction(async (transaction) => {
+      const project = await transaction.project.findUnique({ where: { id }, select: { id: true } });
+      if (!project) throw new NotFoundException('Project not found');
+
+      const deleted = await transaction.project.delete({ where: { id } });
+      const remaining = await transaction.project.findMany({
+        orderBy: [{ position: 'asc' }, { id: 'asc' }],
+        select: { id: true, position: true },
+      });
+      await compactPositions(remaining, (itemId, position) =>
+        transaction.project.update({ where: { id: itemId }, data: { position } }),
+      );
+      return deleted;
     });
   }
 }
