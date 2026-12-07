@@ -4,8 +4,8 @@ import { ArrowUpRight, Smartphone, Monitor, Globe } from 'lucide-react'
 import Section from './Section'
 import TiltCard from './TiltCard'
 import { usePortfolioData } from '../PortfolioData'
+import { resolveImageSource } from '../image'
 
-const BASE = import.meta.env.BASE_URL
 const filters = ['All', 'Web', 'Mobile', 'Desktop']
 const catIcon = { Web: Globe, Mobile: Smartphone, Desktop: Monitor }
 
@@ -46,7 +46,7 @@ export default function Projects() {
                   <div className={`relative overflow-hidden ${p.featured && filter === 'All' ? 'h-56 md:h-full md:min-h-[280px]' : 'h-52'}`}>
                     {p.image ? (
                       <img
-                        src={`${BASE}${p.image}`} alt={`${p.title} preview`} loading="lazy"
+                        src={resolveImageSource(p.image)} alt={`${p.title} preview`} loading="lazy"
                         className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
                       />
                     ) : (

@@ -14,7 +14,7 @@ export class ProjectsController {
   @ApiResponse({ status: 200, description: 'JSON array of projects, each containing title, description, tags, category, link, image, features, featured, and position fields.' })
   findAll(@Query('category') category?: string) { return this.projects.findAll(category); }
   @Post() @ApiBearerAuth()
-  @ApiOperation({ summary: 'Create a project', description: 'Accepts a JSON ProjectDto with title, description, tags, category, link, features, featured, position, and an optional image.' })
+  @ApiOperation({ summary: 'Create a project', description: 'Accepts a JSON ProjectDto with title, description, tags, category, link, features, featured, position, and an optional image data URL or asset path.' })
   @ApiResponse({ status: 201, description: 'JSON object containing the newly created project and its generated identifier.' })
   create(@Body() dto: ProjectDto) { return this.projects.create(dto); }
   @Patch(':id') @ApiBearerAuth()

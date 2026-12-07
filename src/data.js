@@ -96,7 +96,7 @@ export const projects = [
     tags: ['HTML', 'CSS', 'JS'],
     category: 'Web',
     link: 'https://mohammednurseid46.github.io/my-portfolio-2/',
-    image: 'port1.jpg',
+    image: 'port1.png',
     features: ['Responsive Design', 'Custom CSS Styling', 'Project Showcase'],
   },
   {
@@ -105,7 +105,7 @@ export const projects = [
     tags: ['Web', 'Design', 'Portfolio'],
     category: 'Web',
     link: 'https://mohammednurseid46.github.io/MyPortfolio/',
-    image: 'port2.jpg',
+    image: 'port2.png',
     features: ['Modern UI', 'Interactive Elements', 'Clean Layout'],
   },
 ]

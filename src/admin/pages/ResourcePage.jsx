@@ -6,9 +6,11 @@ import ConfirmDialog from '../components/ConfirmDialog'
 import DataTable from '../components/DataTable'
 import Field from '../components/Field'
 import Modal from '../components/Modal'
+import { resolveImageSource } from '../../image'
 
 const emptyProject = { title: '', desc: '', category: 'Web', link: '', image: '', tags: '', features: '', featured: false, position: 0 }
 const emptySimple = { title: '', desc: '', icon: '', position: 0 }
+const MAX_IMAGE_SIZE = 4 * 1024 * 1024
 
 function toForm(item, project) {
   if (!item) return project ? { ...emptyProject } : { ...emptySimple }
@@ -32,6 +34,25 @@ function toPayload(form, project) {
     featured: form.featured,
     ...(form.image ? { image: form.image } : {}),
   }
+}
+
+function readImage(file) {
+  if (!file.type.startsWith('image/')) {
+    return Promise.reject(new Error('Choose a valid image file.'))
+  }
+  if (file.size > MAX_IMAGE_SIZE) {
+    return Promise.reject(new Error('Image files must be 4 MB or smaller.'))
+  }
+
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => {
+      if (typeof reader.result === 'string') resolve(reader.result)
+      else reject(new Error('Unable to read the selected image.'))
+    }
+    reader.onerror = () => reject(new Error('Unable to read the selected image.'))
+    reader.readAsDataURL(file)
+  })
 }
 
 export default function ResourcePage({ resource, label, project = false }) {
@@ -60,6 +81,17 @@ export default function ResourcePage({ resource, label, project = false }) {
   const change = event => {
     const { name, type, value, checked } = event.target
     setForm(current => ({ ...current, [name]: type === 'checkbox' ? checked : value }))
+  }
+  const selectImage = async event => {
+    const file = event.target.files?.[0]
+    if (!file) return
+    try {
+      const image = await readImage(file)
+      set('image', image)
+    } catch (imageError) {
+      showToast(imageError.message, 'error')
+      event.target.value = ''
+    }
   }
   const submit = async event => {
     event.preventDefault()
@@ -110,7 +142,41 @@ export default function ResourcePage({ resource, label, project = false }) {
         {form && <form className="grid gap-4" onSubmit={submit}>
           <Field label="Title" name="title" value={form.title} onChange={change} required />
           <Field label="Description" name="desc" value={form.desc} onChange={change} {...(project ? { as: 'textarea' } : {})}><textarea id="desc" name="desc" value={form.desc} onChange={change} rows="3" className="w-full rounded-xl border border-line bg-bg/60 px-3 py-2.5 focus:border-accent focus:outline-none" /></Field>
-          {project ? <><Field label="Category" name="category" value={form.category} onChange={change} required><select id="category" name="category" value={form.category} onChange={change} className="rounded-xl border border-line bg-bg/60 px-3 py-2.5 focus:border-accent focus:outline-none"><option>Web</option><option>Mobile</option><option>Desktop</option></select></Field><Field label="Project link" name="link" value={form.link} onChange={change} type="url" required /><Field label="Image path" name="image" value={form.image} onChange={change} /><Field label="Tags (comma separated)" name="tags" value={form.tags} onChange={change} /><Field label="Features (comma separated)" name="features" value={form.features} onChange={change} /><label className="flex items-center gap-3 text-sm"><input type="checkbox" name="featured" checked={form.featured} onChange={change} />Featured project</label></> : <Field label="Icon" name="icon" value={form.icon} onChange={change} required />}
+          {project ? (
+            <>
+              <Field label="Category" name="category" value={form.category} onChange={change} required>
+                <select id="category" name="category" value={form.category} onChange={change} className="rounded-xl border border-line bg-bg/60 px-3 py-2.5 focus:border-accent focus:outline-none">
+                  <option>Web</option><option>Mobile</option><option>Desktop</option>
+                </select>
+              </Field>
+              <Field label="Project link" name="link" value={form.link} onChange={change} type="url" required />
+              <label className="grid gap-2 text-sm font-medium">
+                <span>Project image</span>
+                <input
+                  id="image"
+                  name="image"
+                  type="file"
+                  accept="image/*"
+                  onChange={selectImage}
+                  className="w-full rounded-xl border border-line bg-bg/60 px-3 py-2.5 file:mr-3 file:rounded-lg file:border-0 file:bg-accent/15 file:px-3 file:py-1 file:text-fg"
+                />
+                <span className="text-xs text-muted">Choose an image file (up to 4 MB). The image is saved with this project.</span>
+              </label>
+              {form.image && (
+                <img
+                  src={resolveImageSource(form.image)}
+                  alt={`${form.title || 'Project'} preview`}
+                  className="max-h-48 w-full rounded-xl border border-line object-cover"
+                />
+              )}
+              <Field label="Tags (comma separated)" name="tags" value={form.tags} onChange={change} />
+              <Field label="Features (comma separated)" name="features" value={form.features} onChange={change} />
+              <label className="flex items-center gap-3 text-sm">
+                <input type="checkbox" name="featured" checked={form.featured} onChange={change} />
+                Featured project
+              </label>
+            </>
+          ) : <Field label="Icon" name="icon" value={form.icon} onChange={change} required />}
           <Field label="Position" name="position" value={form.position} onChange={change} type="number" min="0" required />
           <div className="mt-2 flex justify-end gap-3"><button type="button" className="btn btn-ghost" onClick={() => setForm(null)}>Cancel</button><button className="btn btn-primary" disabled={saving}>{saving ? 'Saving…' : 'Save changes'}</button></div>
         </form>}
